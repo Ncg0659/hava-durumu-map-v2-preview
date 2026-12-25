@@ -383,6 +383,7 @@
       hourlyCard(h, start, !reduceMotion()) +
       '<section class="card today" id="todayCard" aria-labelledby="h-today"></section>' +
       '<section class="pol-sec" id="obsCard" aria-label="Bölgedeki son gözlemler" hidden></section>' +
+      '<section class="pol-sec" id="relCard" aria-label="Tahmin güveni" hidden></section>' +
       '<section class="pol-sec" id="starCard" aria-label="Yıldız Gözlem" hidden></section>' +
       '<section class="pol-sec" id="pollenCard" aria-label="Polen" hidden></section>' +
       '<section class="card aq" id="aqCard" aria-labelledby="h-aq"></section>' +
@@ -397,6 +398,7 @@
     if (window.HDFeedback) window.HDFeedback.sync();
     if (window.HDBird) window.HDBird.sync();   // Kuş Göç Takvimi: yerel JSON, canlı veri yok; göç dönemi dışında kart yok
     if (window.HDHistory) window.HDHistory.sync();   // Geçmişe Yolculuk: tembel, tek Archive isteği, 30 gün önbellek; veri yoksa kart yok
+    if (window.HDReliab) window.HDReliab.sync();   // 0.9.2 tahmin güveni: ağ yalnızca dokununca (veya önbellek tazeyse yok)
     if (window.HDObs) window.HDObs.sync();   // 0.8.1 bölgesel gözlem: tembel, ayrı istek; eşik sağlanmazsa kart yok
     if (window.HDStars) window.HDStars.sync();   // yıldız gözlem: mevcut hava verisinden yerel hesap, ek istek yok
     if (window.HDPollen) window.HDPollen.sync();   // polen: ana çizimden sonra, boşta ve ayrı istekle
@@ -905,7 +907,7 @@
     else if (sameCity && (state.aqSilent || state.aqState === 'loading' || (state.aqState === 'ok' && Date.now() - (state.aqT || 0) < FRESH_MS))) { /* aynı şehir: hava kalitesi zaten var/yolda, yeniden istenmez */ }
     else { if (state.aqCtl) state.aqCtl.abort(); state.aq = null; state.aqState = 'loading'; afterBoot(function () { if (state.city === city) loadAQ(city); }); }
     store(LAST_KEY, city);
-    if (!(opts && opts.fromCache)) saveWx(city, data);   // önbellekten gelen veri "şimdi alındı" diye yeniden damgalanmaz
+    if (!(opts && opts.fromCache)) { saveWx(city, data); if (window.HDTrack) window.HDTrack.record(city, data); }   // 0.9.2: değişmez tahmin kaydı (ağ yok)   // önbellekten gelen veri "şimdi alındı" diye yeniden damgalanmaz
     render(city, data, opts);
     mapHintSync();
     renderFavs();
@@ -1188,6 +1190,8 @@
   if (window.HDPollen) window.HDPollen.init(panelCtx);
   if (window.HDStars) window.HDStars.init(panelCtx);
   if (window.HDObs) window.HDObs.init(panelCtx);
+  if (window.HDReliab) window.HDReliab.init(panelCtx);
+  if (window.HDTrack) window.HDTrack.init(panelCtx);
   if (window.HDHistory) window.HDHistory.init(panelCtx);
   if (window.HDBird) window.HDBird.init(panelCtx);
 
