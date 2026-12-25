@@ -250,6 +250,35 @@
     el.fx.appendChild(f);
     requestAnimationFrame(function () { el.fx.classList.add('in'); });
   }
+  // Masaüstü (fare): yatay şeritler (saatlik tahmin vb.) gizli kaydırma çubuklu; fareyle sürükleyerek kaydırılır. Dokunmatik davranış değişmez.
+  (function () {
+    var drag = null, SEL = '.strip, .hp, .pol-strip, .bd-strip';
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !e.target.closest) return;
+      var s = e.target.closest(SEL);
+      if (!s || s.scrollWidth <= s.clientWidth + 1) return;
+      drag = { s: s, x: e.clientX, l: s.scrollLeft, moved: false, snap: s.style.scrollSnapType };
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 6) return;
+      if (!drag.moved) { drag.moved = true; drag.s.style.scrollSnapType = 'none'; drag.s.style.userSelect = 'none'; }
+      drag.s.scrollLeft = drag.l - dx;
+    });
+    function end() {
+      if (!drag) return;
+      var d = drag; drag = null;
+      d.s.style.scrollSnapType = d.snap; d.s.style.userSelect = '';
+      if (d.moved) {   // sürükleme bir saate/güne dokunma sayılmasın
+        var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+        document.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(function () { document.removeEventListener('click', stop, true); }, 0);
+      }
+    }
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+  })();
   document.addEventListener('visibilitychange', function () { el.fx.classList.toggle('paused', document.hidden); document.documentElement.classList.toggle('hid', document.hidden); });
   if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', function () { buildFx(currentTheme); });
 
