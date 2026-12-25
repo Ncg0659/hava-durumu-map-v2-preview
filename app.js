@@ -520,7 +520,7 @@
         '<ul class="pol">' + rows + '</ul>' +
         (a.us != null ? '<p class="aq-us">ABD AQI karşılığı: <b>' + a.us + '</b></p>' : '') +
         '<p class="aq-src">Kirletici sınıfları anlık değere göre gösterilir; genel endeks ortalamalara dayandığı için ikisi birebir örtüşmeyebilir.</p><p class="aq-src">Kaynak: <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo</a> · CAMS ENSEMBLE (Copernicus Atmosphere Monitoring Service) verisinden türetilmiş model sonucudur; yerel ölçüm istasyonundan farklı olabilir.</p>' +
-      '</div>';
+      '</div>' + (window.HDFeedback ? window.HDFeedback.moduleLink('aq') : '');
   }
   function fillInsights() {
     var t = $('todayCard'), q = $('aqCard');
@@ -571,7 +571,7 @@
     return '<section class="card mapcard" id="mapCard" aria-labelledby="h-map">' +
       '<div class="card-h"><h2 id="h-map">Harita ve radar</h2><button type="button" class="btn" id="mapOpen">' + uiIcon('map', 16) + 'Haritayı aç</button></div>' +
       '<p class="map-hint" id="mapHint">Konumunu ve son 2 saatlik yağış radarını gör. Açana kadar hiçbir şey indirilmez.</p>' +
-      '<div id="mapBox" hidden></div></section>';
+      '<div id="mapBox" hidden></div>' + (window.HDFeedback ? window.HDFeedback.moduleLink('map') : '') + '</section>';
   }
   var mapLoad = null;
   function injectInline(id, kind) {

@@ -16,7 +16,7 @@
   // Modül geri bildirimi: kullanıcının doğrudan gözlemleyemeyeceği içerik için doğruluk değil "Faydalı oldu mu?" sorulur. Her ekran ≤ 6 seçenek, yazı yok.
   var MOD_GENERIC = [['unclear', 'Anlaşılmadı'], ['too_much', 'Fazla bilgi'], ['not_needed', 'İhtiyacım yok'], ['not_relevant', 'Konumuma uymuyor']];
   var MOD_EXTRA = { timing: [['too_early', 'Yağış daha erken başladı'], ['too_late', 'Yağış daha geç başladı']], notif: [['too_many', 'Çok bildirim'], ['too_late_n', 'Geç geldi']], map: [['slow', 'Geç yüklendi'], ['unclear_layer', 'Katman anlaşılmadı']] };
-  var MOD_IDS = { ens: 'Tahmin güveni', models: 'Model uyumu', timing: 'Yağış zamanlaması', daily: 'Günlük yaşam önerileri', driving: 'Sürüş hava durumu', hail: 'Dolu/fırtına riski', feels: 'Hissedilen sıcaklık', pressure: 'Basınç eğilimi', vis: 'Görüş mesafesi', pollen: 'Polen', stars: 'Yıldız gözlem', bird: 'Kuş göçü', map: 'Harita/radar', notif: 'Bildirimler' };
+  var MOD_IDS = { aq: 'Hava kalitesi', ens: 'Tahmin güveni', models: 'Model uyumu', timing: 'Yağış zamanlaması', daily: 'Günlük yaşam önerileri', driving: 'Sürüş hava durumu', hail: 'Dolu/fırtına riski', feels: 'Hissedilen sıcaklık', pressure: 'Basınç eğilimi', vis: 'Görüş mesafesi', pollen: 'Polen', stars: 'Yıldız gözlem', bird: 'Kuş göçü', map: 'Harita/radar', notif: 'Bildirimler' };
   function moduleOptions(id) { return (MOD_EXTRA[id] || []).concat(MOD_GENERIC).slice(0, MAX_PER_SCREEN).map(function (x) { return { id: x[0], label: x[1] }; }); }
 
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
@@ -328,10 +328,13 @@
     init: function (ctx) {
       C = ctx; P.wrap = C.$('fbSheet'); P.body = C.$('fbBody');
       if (P.wrap) bind();
+      document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-fbm]'); if (t) { e.preventDefault(); g.HDFeedback.openModule(t.dataset.fbm, t); } });
       g.addEventListener('online', function () { flush(); });
       setTimeout(flush, 4000);   // açılışta sırada bekleyen varsa sessizce gönder
     },
     openWeather: function (opener) { var s = snapNow(); if (s) openFlow('weather', s, null, opener); },
+    // İçerik panellerinin altına konan tek satırlık bağlantı: yalnızca şema 2 + sunucu adresi varsa HTML döner (kapalıyken hiçbir şey görünmez)
+    moduleLink: function (id) { return schemaOn() && BASE() && MOD_IDS[id] ? '<button type="button" class="rl-btn fbm" data-fbm="' + id + '">Faydalı oldu mu?</button>' : ''; },
     moduleEnabled: function () { return schemaOn() && !!BASE(); },
     openModule: function (id, opener) { if (!schemaOn() || !BASE() || !MOD_IDS[id]) return; var s = snapNow(); if (s) openFlow('module', s, null, opener, id); },
     openAdvice: function (i, opener) { var s = snapNow(); if (!s || !s.tips || !s.tips[i]) return; openFlow('advice', s, s.tips[i], opener); },

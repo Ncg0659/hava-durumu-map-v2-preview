@@ -974,3 +974,4 @@ body .maplibregl-map, body .maplibregl-ctrl, body .maplibregl-popup, body .mapli
 .rl-note { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--ink-3); }
 .rl-btn { align-self: flex-start; margin-top: 4px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .1); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 @media (max-width: 360px) { .rl-t { font-size: 12px; } .rl-t th, .rl-t td { padding: 4px 3px; } }
+.rl-btn.fbm { margin: 12px 0 0; }
