@@ -11,7 +11,7 @@
    değişince bu dosyanın içeriği de değişir, tarayıcı yeni sürümü görür, yeni önbelleği kurar ve eskisini siler.
    Yeni sürüm kullanıcı onay verene kadar BEKLER (pwa.js "Yeni sürüm hazır — Güncelle" gösterir). */
 'use strict';
-var BUILD = '0c5ea5eb';
+var BUILD = 'd0891100';
 var PREFIX = 'hd2-shell-';
 var CACHE = PREFIX + BUILD;
 var CORE = ['index.html', 'style.css', 'app.js', 'icons.js', 'eaqi.js', 'insights.js', 'meteo.js', 'advice.js', 'daily.js', 'hourly.js', 'detailcalc.js', 'detail.js', 'feedback.js', 'pollen.js', 'pollen-ui.js', 'astro.js', 'stars.js', 'stars-ui.js', 'obs-ui.js', 'hist-ui.js', 'bird-ui.js', 'locate.js', 'pwa.js', 'notify.js', 'places.js', 'locations-tr.json', 'bird-migration-tr.json', 'manifest.webmanifest',
@@ -38,8 +38,17 @@ function precache() {
   });
 }
 
+function isOffline() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
+var OFFLINE_RES = function () { return new Response('', { status: 503, statusText: 'offline', headers: { 'Content-Type': 'text/plain' } }); };
+
 function handle(req) {
   var url = new URL(req.url);
+  // 0.9.1: çevrimdışıyken ağa HİÇ gidilmez (iOS 'Wi-Fi/internet bağlantısı' uyarısını tetikleyebilir): önbellek ya da sessiz boş yanıt
+  if (isOffline()) {
+    if (/\/config\.js$/.test(url.pathname)) return caches.match(req.url).then(function (h) { return h || new Response('', { headers: { 'Content-Type': 'text/javascript' } }); });
+    if (req.mode === 'navigate') return caches.match(scopeUrl('index.html'), { ignoreSearch: true }).then(function (h) { return h || OFFLINE_RES(); });
+    return caches.match(req.url).then(function (h) { return h || OFFLINE_RES(); });
+  }
   // config.js (bildirim sunucusu adresi) önbelleğe alınmaz: önce ağ, çevrimdışıysa son görülen kopya
   if (/\/config\.js$/.test(url.pathname)) {
     return fetch(req).then(function (res) {

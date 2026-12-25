@@ -501,7 +501,7 @@
   function aqHtml() {
     var head = '<div class="card-h"><h2 id="h-aq">Hava kalitesi</h2><span class="sm">Avrupa endeksi (EAQI)</span></div>';
     if (state.aqState === 'loading') return head + '<p class="aq-note">Hava kalitesi yükleniyor…</p>';
-    if (state.aqState !== 'ok' || !state.aq) return head + '<p class="aq-note">Hava kalitesi verisi şu an alınamadı.</p><button type="button" class="btn ghost" id="aqRetry">Tekrar dene</button>';
+    if (state.aqState !== 'ok' || !state.aq) return head + (navigator.onLine === false ? '<p class="aq-note">Çevrimdışı: hava kalitesi verisi alınamıyor. Bağlantı gelince güncellenir.</p>' : '<p class="aq-note">Hava kalitesi verisi şu an alınamadı.</p><button type="button" class="btn ghost" id="aqRetry">Tekrar dene</button>');
     var a = state.aq, i, seg = '';
     for (i = 0; i < 6; i++) seg += '<i style="background:' + Insights.AQ_COLOR[i] + '"></i>';
     var rows = a.comps.map(function (p) {
@@ -540,7 +540,7 @@
     var ctl = new AbortController();
     var url = API_AQ + '?latitude=' + city.lat + '&longitude=' + city.lon +
       '&current=european_aqi,us_aqi,pm10,pm2_5,nitrogen_dioxide,ozone,sulphur_dioxide,carbon_monoxide&hourly=european_aqi,pm2_5,pm10&timezone=auto';   // saatlik AQ: aynı istek (panel için)
-    var p = fetch(url, { signal: ctl.signal })
+    var p = (navigator.onLine === false ? Promise.reject(new TypeError('çevrimdışı')) : fetch(url, { signal: ctl.signal }))   // 0.9.1: çevrimdışıyken istek yok
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (j) { var a = Insights.airQuality(j.current); if (!a) throw new Error('veri yok'); if (j.hourly && j.hourly.time) a.hourly = { time: j.hourly.time, eaqi: j.hourly.european_aqi, pm25: j.hourly.pm2_5, pm10: j.hourly.pm10 }; return a; });
     p.catch(function () { /* applyAQ ilgilenir */ });
@@ -964,7 +964,7 @@
         mark('data'); if (sw) swm('sw-data');
         if (state.loadCtl !== ctl) return;   // arada başka şehir seçildi: geç gelen eski yanıt ekranı ezmez
         state.wxT = Date.now();   // son BAŞARILI ağ güncellemesi (önbellekten çizim sayılmaz)
-        if ((o.silent || cached) && state.data && state.data.current && data.current && state.data.current.time === data.current.time) { saveWx(city, data); if (state.stale) { state.stale = false; el.content.classList.remove('is-stale'); state.retryCity = null; if (el.msg.dataset.stale) say(''); document.title = Math.round(state.data.current.temperature_2m) + '° ' + cityTitle(city) + ' · EYRIVO'; } return; }   // aynı ölçüm: ekrana dokunma (eski veri uyarısı varsa kalkar)
+        if ((o.silent || cached) && state.data && state.data.current && data.current && state.data.current.time === data.current.time) { saveWx(city, data); if (state.stale) { state.stale = false; el.content.classList.remove('is-stale'); state.retryCity = null; if (el.msg.dataset.stale) say(''); document.title = Math.round(state.data.current.temperature_2m) + '° ' + cityTitle(city) + ' · EYRIVO'; if (state.aqState === 'error') { state.aqState = 'loading'; refreshInsights(); loadAQ(city); } } return; }   // aynı ölçüm: ekrana dokunma (eski veri uyarısı varsa kalkar)
         var aj = aqJob; aqJob = null;
         applyFresh(city, data, o.silent || cached ? { noReveal: true } : sw ? { soft: true, aqJob: aj } : null);
       })
@@ -986,12 +986,13 @@
           el.content.classList.add('is-stale');
           if (state.data && state.city === city) refreshInsights();   // eski veride kesin saatli öneri kalmasın
           document.title = cityTitle(city) + ' · EYRIVO';
-          say((offline ? 'İnternet bağlantısı yok. ' : 'Güncel veri alınamadı. ') + 'Son kaydedilen veri gösteriliyor. Son güncelleme: ' + stampFull(hit.t) + '.', function () { loadCity(city); });
+          if (offline) say('Çevrimdışı · Son kaydedilen veri gösteriliyor · Son güncelleme: ' + stampFull(hit.t));   // 0.9.1: müdahale gerektirmeyen etiket (düğme yok); bağlantı gelince kendiliğinden güncellenir
+          else say('Güncel veri alınamadı. Son kaydedilen veri gösteriliyor. Son güncelleme: ' + stampFull(hit.t) + '.', function () { loadCity(city); });
           el.msg.dataset.stale = '1'; state.retryCity = city;
         } else if (o.silent) {
           return;
         } else if (offline) {
-          say('İnternet bağlantısı yok ve bu konum için kayıtlı veri yok. Bağlantı gelince otomatik güncellenecek.', function () { loadCity(city); });
+          say('Çevrimdışı · Bu konum için kayıtlı veri yok. Bağlantı gelince otomatik güncellenecek.');
           state.retryCity = city;
         } else {
           say('Hava durumu alınamadı. İnternet bağlantını kontrol edip tekrar dene.', function () { loadCity(city); });
